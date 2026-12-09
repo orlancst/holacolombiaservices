@@ -1,5 +1,8 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 import Layout from './components/Layout/Layout';
+import AdminLayout from './components/Layout/AdminLayout';
+import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
 import About from './pages/About';
 import Services from './pages/Services';
@@ -8,23 +11,46 @@ import Languages from './pages/Languages';
 import Carnival from './pages/Carnival';
 import Tourism from './pages/Tourism';
 import Contact from './pages/Contact';
+import AdminLogin from './pages/admin/AdminLogin';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminOptions from './pages/admin/AdminOptions';
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Layout />}>
-          <Route index element={<Home />} />
-          <Route path="about" element={<About />} />
-          <Route path="services" element={<Services />} />
-          <Route path="spanish-classes" element={<SpanishClasses />} />
-          <Route path="languages" element={<Languages />} />
-          <Route path="carnival" element={<Carnival />} />
-          <Route path="tourism" element={<Tourism />} />
-          <Route path="request-service" element={<Contact />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Public Routes */}
+          <Route path="/" element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="about" element={<About />} />
+            <Route path="services" element={<Services />} />
+            <Route path="spanish-classes" element={<SpanishClasses />} />
+            <Route path="languages" element={<Languages />} />
+            <Route path="carnival" element={<Carnival />} />
+            <Route path="tourism" element={<Tourism />} />
+            <Route path="request-service" element={<Contact />} />
+          </Route>
+
+          {/* Admin Login (public, but hidden) */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+
+          {/* Admin Protected Routes */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<AdminDashboard />} />
+            <Route path="options" element={<AdminOptions />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

@@ -163,8 +163,10 @@ const ContactForm = () => {
                 ? `${formData.service_date}T${formData.service_time}:00`
                 : `${formData.service_date}T12:00:00`;
 
-            // 2. Prepare service request data
+            // 2. Prepare service request data (generate UUID client-side so INSERT does not require anon SELECT)
+            const requestId = crypto.randomUUID();
             const serviceRequestData = {
+                id: requestId,
                 fullname: formData.fullname,
                 nationality: formData.nationality,
                 email: formData.email,
@@ -185,11 +187,9 @@ const ContactForm = () => {
             };
 
             // 3. Insert service_request
-            const { data: serviceRequest, error: serviceError } = await supabase
+            const { error: serviceError } = await supabase
                 .from('service_requests')
-                .insert([serviceRequestData])
-                .select()
-                .single();
+                .insert([serviceRequestData]);
 
             if (serviceError) {
                 console.error('Error inserting service request:', serviceError);
@@ -201,7 +201,7 @@ const ContactForm = () => {
             // 4. If Interpretation Accompaniment (ID 1), insert accompaniments
             if (formData.main_service === '1' && formData.accompaniment_types.length > 0) {
                 const accompanimentRecords = formData.accompaniment_types.map(typeId => ({
-                    service_req_id: serviceRequest.id,
+                    service_req_id: requestId,
                     accompainment_id: typeId
                 }));
 
@@ -216,7 +216,6 @@ const ContactForm = () => {
             }
 
             // 5. Show success
-            console.log('Service request created:', serviceRequest);
             setSubmitted(true);
 
         } catch (error) {

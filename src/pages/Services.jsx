@@ -2,12 +2,23 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import WhyHireInterpreter from '../components/WhyHireInterpreter';
 
+const ServiceGrid = ({ services, cols = 3 }) => (
+    <div className={`grid md:grid-cols-2 ${cols === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-6`}>
+        {services.map((service, index) => (
+            <div
+                key={index}
+                className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow"
+            >
+                <span className="text-3xl mb-4 block">{service.icon}</span>
+                <h3 className="text-lg font-semibold text-gray-800 mb-2">{service.title}</h3>
+                <p className="text-gray-600 text-sm">{service.desc}</p>
+            </div>
+        ))}
+    </div>
+);
+
 const Services = () => {
     const { t } = useTranslation();
-
-    const featuredServices = [
-        { icon: '🏥', title: t('services.medicalTitle'), desc: t('services.medicalDesc') },
-    ];
 
     const institutionalServices = [
         { icon: '🏦', title: t('services.bankingTitle'), desc: t('services.bankingDesc') },
@@ -33,21 +44,6 @@ const Services = () => {
         { icon: '🎉', title: t('services.eventsTitle'), desc: t('services.eventsDesc') },
         { icon: '🎭', title: t('services.carnivalTitle'), desc: t('services.carnivalDesc') },
     ];
-
-    const ServiceGrid = ({ services, cols = 3 }) => (
-        <div className={`grid md:grid-cols-2 lg:grid-cols-${cols} gap-6`}>
-            {services.map((service, index) => (
-                <div
-                    key={index}
-                    className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 hover:shadow-md transition-shadow"
-                >
-                    <span className="text-3xl mb-4 block">{service.icon}</span>
-                    <h3 className="text-lg font-semibold text-gray-800 mb-2">{service.title}</h3>
-                    <p className="text-gray-600 text-sm">{service.desc}</p>
-                </div>
-            ))}
-        </div>
-    );
 
     return (
         <div>
