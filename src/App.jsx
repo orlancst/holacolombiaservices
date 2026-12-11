@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext';
 import Layout from './components/Layout/Layout';
 import AdminLayout from './components/Layout/AdminLayout';
 import ProtectedRoute from './components/ProtectedRoute';
+import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
 import About from './pages/About';
 import Services from './pages/Services';
@@ -30,23 +31,27 @@ function App() {
             <Route path="carnival" element={<Carnival />} />
             <Route path="tourism" element={<Tourism />} />
             <Route path="request-service" element={<Contact />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
 
           {/* Admin Login (public, but hidden) */}
-          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/admin/login" element={<ErrorBoundary><AdminLogin /></ErrorBoundary>} />
 
           {/* Admin Protected Routes */}
           <Route
             path="/admin"
             element={
-              <ProtectedRoute>
-                <AdminLayout />
-              </ProtectedRoute>
+              <ErrorBoundary>
+                <ProtectedRoute>
+                  <AdminLayout />
+                </ProtectedRoute>
+              </ErrorBoundary>
             }
           >
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<AdminDashboard />} />
             <Route path="options" element={<AdminOptions />} />
+            <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
           </Route>
         </Routes>
       </BrowserRouter>

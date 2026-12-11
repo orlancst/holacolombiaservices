@@ -1,17 +1,33 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Turnstile } from '@marsidev/react-turnstile';
 import { useAuth } from '../../context/useAuth';
+import AdminErrorScreen from '../../components/admin/AdminErrorScreen';
+
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+
+const ERROR_MESSAGE_KEYS = {
+    invalid_credentials: 'admin.invalidCredentials',
+    captcha_failed: 'admin.captchaFailed',
+    too_many_attempts: 'admin.tooManyAttempts',
+    connection_error: 'admin.connectionError',
+    access_denied: 'admin.accessDenied',
+    profile_not_found: 'admin.profileNotFound',
+    session_expired: 'admin.sessionExpired',
+};
 
 const AdminLogin = () => {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const location = useLocation();
-    const { signIn, hasAdminAccess, loading } = useAuth();
+    const { signIn, signOut, retry, hasAdminAccess, loading, connectionError, authError } = useAuth();
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [submitError, setSubmitError] = useState('');
+    const [submitError, setSubmitError] = useState(null);
+    const [captchaToken, setCaptchaToken] = useState('');
+    const turnstileRef = useRef(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
@@ -21,32 +37,20 @@ const AdminLogin = () => {
         }
     }, [hasAdminAccess, loading, navigate, location.state]);
 
-    const redirectError =
-        location.state?.error === 'access_denied'
-            ? t('admin.accessDenied')
-            : location.state?.error === 'profile_not_found'
-                ? t('admin.profileNotFound')
-                : '';
-
-    const error = submitError || redirectError;
+    const errorCode = submitError || authError;
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setSubmitError('');
+        setSubmitError(null);
         setIsSubmitting(true);
 
-        const { errorCode } = await signIn(email, password);
+        const { errorCode: signInError } = await signIn(email, password, captchaToken || undefined);
 
-        if (errorCode) {
-            if (errorCode === 'access_denied') {
-                setSubmitError(t('admin.accessDenied'));
-            } else if (errorCode === 'profile_not_found') {
-                setSubmitError(t('admin.profileNotFound'));
-            } else {
-                setSubmitError(t('admin.invalidCredentials'));
-            }
-            setIsSubmitting(false);
-        }
+        // Turnstile tokens work once, so every attempt needs a new one
+        setCaptchaToken('');
+        turnstileRef.current?.reset();
+        setIsSubmitting(false);
+        if (signInError) setSubmitError(signInError);
     };
 
     if (loading) {
@@ -59,6 +63,18 @@ const AdminLogin = () => {
             </div>
         );
     }
+
+    if (connectionError) {
+        return (
+            <AdminErrorScreen
+                message={t('admin.connectionError')}
+                onRetry={retry}
+                onSignOut={signOut}
+            />
+        );
+    }
+
+    const canSubmit = !isSubmitting && (!TURNSTILE_SITE_KEY || !!captchaToken);
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-gray-900 to-gray-800 px-4">
@@ -78,19 +94,21 @@ const AdminLogin = () => {
 
                 {/* Login Form */}
                 <div className="bg-white rounded-2xl shadow-2xl p-8">
-                    {error && (
-                        <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
-                            <p className="text-red-700 text-sm">{error}</p>
+                    {errorCode && (
+                        <div role="alert" className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
+                            <p className="text-red-700 text-sm">{t(ERROR_MESSAGE_KEYS[errorCode])}</p>
                         </div>
                     )}
 
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label htmlFor="admin-email" className="block text-sm font-medium text-gray-700 mb-2">
                                 {t('admin.email')}
                             </label>
                             <input
+                                id="admin-email"
                                 type="email"
+                                autoComplete="username"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 required
@@ -100,11 +118,13 @@ const AdminLogin = () => {
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                            <label htmlFor="admin-password" className="block text-sm font-medium text-gray-700 mb-2">
                                 {t('admin.password')}
                             </label>
                             <input
+                                id="admin-password"
                                 type="password"
+                                autoComplete="current-password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 required
@@ -113,10 +133,24 @@ const AdminLogin = () => {
                             />
                         </div>
 
+                        {TURNSTILE_SITE_KEY && (
+                            <Turnstile
+                                ref={turnstileRef}
+                                siteKey={TURNSTILE_SITE_KEY}
+                                options={{ size: 'flexible', language: i18n.language.slice(0, 2) }}
+                                onSuccess={setCaptchaToken}
+                                onExpire={() => setCaptchaToken('')}
+                                onError={() => {
+                                    setCaptchaToken('');
+                                    setSubmitError('captcha_failed');
+                                }}
+                            />
+                        )}
+
                         <button
                             type="submit"
-                            disabled={isSubmitting}
-                            className={`w-full py-4 rounded-xl font-semibold text-lg transition-all duration-300 flex items-center justify-center ${isSubmitting
+                            disabled={!canSubmit}
+                            className={`w-full py-4 rounded-xl font-semibold text-lg transition-all duration-300 flex items-center justify-center ${!canSubmit
                                 ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
                                 : 'bg-gray-800 text-white hover:bg-gray-900 shadow-lg hover:shadow-xl'
                                 }`}

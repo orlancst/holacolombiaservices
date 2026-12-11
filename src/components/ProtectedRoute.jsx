@@ -1,10 +1,11 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/useAuth';
+import AdminErrorScreen from './admin/AdminErrorScreen';
 
 const ProtectedRoute = ({ children }) => {
     const { t } = useTranslation();
-    const { isAuthenticated, loading, hasValidProfile, hasAdminAccess } = useAuth();
+    const { loading, connectionError, hasAdminAccess, retry, signOut } = useAuth();
     const location = useLocation();
 
     if (loading) {
@@ -21,16 +22,18 @@ const ProtectedRoute = ({ children }) => {
         );
     }
 
-    if (!isAuthenticated) {
-        return <Navigate to="/admin/login" state={{ from: location }} replace />;
-    }
-
-    if (!hasValidProfile) {
-        return <Navigate to="/admin/login" state={{ error: 'profile_not_found' }} replace />;
+    if (connectionError) {
+        return (
+            <AdminErrorScreen
+                message={t('admin.connectionError')}
+                onRetry={retry}
+                onSignOut={signOut}
+            />
+        );
     }
 
     if (!hasAdminAccess) {
-        return <Navigate to="/admin/login" state={{ error: 'access_denied' }} replace />;
+        return <Navigate to="/admin/login" state={{ from: location }} replace />;
     }
 
     return children;

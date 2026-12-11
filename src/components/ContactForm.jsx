@@ -267,7 +267,7 @@ const ContactForm = () => {
                     {/* Home Button */}
                     <button
                         onClick={() => window.location.href = '/'}
-                        className="bg-primary hover:bg-primary-darker text-white font-semibold px-8 py-4 rounded-xl transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
+                        className="bg-gray-800 hover:bg-gray-900 text-white font-semibold px-8 py-4 rounded-xl cursor-pointer transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105"
                     >
                         {t('contact.returnHome')}
                     </button>

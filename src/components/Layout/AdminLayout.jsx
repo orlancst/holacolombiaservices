@@ -1,7 +1,12 @@
 import { Outlet } from 'react-router-dom';
+import { useAuth } from '../../context/useAuth';
+import { useIdleLogout } from '../../hooks/useIdleLogout';
 import AdminHeader from './AdminHeader';
 
 const AdminLayout = () => {
+    const { expireSession } = useAuth();
+    useIdleLogout(expireSession);
+
     return (
         <div className="min-h-screen bg-gray-100">
             <AdminHeader />

@@ -7,12 +7,16 @@ if (!supabaseUrl || !supabaseAnonKey) {
     throw new Error('Missing Supabase environment variables');
 }
 
+export const AUTH_STORAGE_KEY = 'hola-colombia-auth';
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     auth: {
         autoRefreshToken: true,
         persistSession: true,
-        detectSessionInUrl: true,
+        // The site only uses email + password, so tokens in the URL are never
+        // legitimate. Ignoring them stops a crafted link from planting a session.
+        detectSessionInUrl: false,
         storage: window.localStorage,
-        storageKey: 'hola-colombia-auth',
+        storageKey: AUTH_STORAGE_KEY,
     }
 });
